@@ -1,0 +1,1435 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#667eea">
+    <title>Hatay Ek Hizmet Binası Ameliyathane Zimmet Takip Programı</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: white;
+            padding: 20px 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        
+        .header h1 {
+            color: #333;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .header-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.2rem;
+        }
+        
+        .stats {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .stat-item {
+            background: #f8f9fa;
+            padding: 10px 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        
+        .stat-item strong {
+            display: block;
+            font-size: 1.5rem;
+            color: #667eea;
+        }
+        
+        .stat-item span {
+            font-size: 0.85rem;
+            color: #666;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .card {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .card-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 20px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .card-body {
+            padding: 20px;
+        }
+        
+        .qr-section {
+            margin-bottom: 20px;
+        }
+        
+        #reader {
+            width: 100%;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+        
+        .btn-warning {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+        
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 15px;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .form-group input, 
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e1e5e9;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: border-color 0.3s ease;
+        }
+        
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .item-info {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+        }
+        
+        .item-info h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+        
+        .item-info p {
+            margin: 5px 0;
+            color: #666;
+        }
+        
+        .item-info strong {
+            color: #333;
+        }
+        
+        .table-container {
+            overflow-x: auto;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e1e5e9;
+        }
+        
+        th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        tr:hover {
+            background: #f8f9fa;
+        }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        
+        .status-zimmetli {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .status-beklemede {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        .room-badge {
+            background: #667eea;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 5px;
+            font-size: 0.85rem;
+        }
+        
+        .action-btn {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            margin-right: 5px;
+            transition: all 0.3s ease;
+        }
+        
+        .action-btn:hover {
+            opacity: 0.8;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .modal-header h2 {
+            color: #333;
+        }
+        
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #666;
+        }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 25px;
+            border-radius: 10px;
+            color: white;
+            font-weight: 600;
+            z-index: 2000;
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+        }
+        
+        .notification.active {
+            transform: translateX(0);
+        }
+        
+        .notification.success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+        
+        .notification.error {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        
+        .tabs {
+            display: flex;
+            border-bottom: 2px solid #e1e5e9;
+            margin-bottom: 20px;
+        }
+        
+        .tab {
+            padding: 12px 24px;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s ease;
+        }
+        
+        .tab.active {
+            border-bottom-color: #667eea;
+            color: #667eea;
+            font-weight: 600;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .filter-section {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .filter-section select,
+        .filter-section input {
+            padding: 10px;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            min-width: 200px;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+        
+        .empty-state svg {
+            width: 100px;
+            height: 100px;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>
+                <div class="header-icon">🏥</div>
+                Hatay Ek Hizmet Binası<br>Ameliyathane Zimmet Takip Programı
+            </h1>
+            <div class="stats">
+                <div class="stat-item">
+                    <strong id="totalItems">0</strong>
+                    <span>Toplam Malzeme</span>
+                </div>
+                <div class="stat-item">
+                    <strong id="assignedItems">0</strong>
+                    <span>Zimmetli</span>
+                </div>
+                <div class="stat-item">
+                    <strong id="availableItems">0</strong>
+                    <span>Beklemede</span>
+                </div>
+                <div class="stat-item">
+                    <strong id="totalRooms">0</strong>
+                    <span>Oda Sayısı</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="main-content">
+            <div class="card">
+                <div class="card-header">
+                    📱 QR Kod Okutma
+                </div>
+                <div class="card-body qr-section">
+                    <div id="reader"></div>
+                    <div class="btn-group">
+                        <button class="btn" onclick="startScanner()">🔍 Tara</button>
+                        <button class="btn btn-warning" onclick="stopScanner()">⏹️ Durdur</button>
+                    </div>
+                    
+                    <div style="margin-top: 15px; padding-top: 15px; border-top: 2px dashed #e1e5e9;">
+                        <p style="text-align: center; color: #666; margin-bottom: 10px;">Veya QR Kodu Manuel Olarak Girin:</p>
+                        <div style="display: flex; gap: 10px;">
+                            <input type="text" id="manualQRCode" placeholder="QR kod numarasını girin" style="flex: 1; padding: 12px; border: 2px solid #e1e5e9; border-radius: 10px;">
+                            <button class="btn" onclick="manualScan()">🔍 Getir</button>
+                        </div>
+                    </div>
+                    
+                    <div id="scannedResult" style="display: none;">
+                        <div class="item-info">
+                            <h3>📦 Taranan Malzeme</h3>
+                            <p><strong>QR Kod:</strong> <span id="scannedQRCode"></span></p>
+                            <p><strong>Durum:</strong> <span id="scannedStatus"></span></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-header">
+                    📋 Malzeme Yönetimi
+                </div>
+                <div class="card-body">
+                    <div class="tabs">
+                        <div class="tab active" onclick="switchTab('new')">Yeni Malzeme</div>
+                        <div class="tab" onclick="switchTab('list')">Malzeme Listesi</div>
+                    </div>
+                    
+                    <div id="newItemTab" class="tab-content active">
+                        <form id="newItemForm">
+                            <div class="form-group">
+                                <label>QR Kod / Barkod</label>
+                                <input type="text" id="qrCode" required placeholder="QR veya barkod numarası girin">
+                            </div>
+                            <div class="form-group">
+                                <label>Malzeme Adı</label>
+                                <input type="text" id="itemName" required placeholder="Malzeme adını girin">
+                            </div>
+                            <div class="form-group">
+                                <label>Malzeme Türü</label>
+                                <select id="itemType" required>
+                                    <option value="">Seçiniz</option>
+                                    <option value="cerrahi-alet">Cerrahi Alet</option>
+                                    <option value="monitor">Monitor</option>
+                                    <option value="anestezi-cihazi">Anestezi Cihazı</option>
+                                    <option value="ventilator">Ventilatör</option>
+                                    <option value="infuzyon-pompa">İnfüzyon Pompası</option>
+                                    <option value="defibrilator">Defibrilatör</option>
+                                    <option value="ecg-cihazi">EKG Cihazı</option>
+                                    <option value="ultrason">Ultrason</option>
+                                    <option value="röntgen">Röntgen Cihazı</option>
+                                    <option value="diger">Diğer</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Marka</label>
+                                <input type="text" id="itemBrand" placeholder="Marka adını girin">
+                            </div>
+                            <div class="form-group">
+                                <label>Model</label>
+                                <input type="text" id="itemModel" placeholder="Model numarasını girin">
+                            </div>
+                            <div class="form-group">
+                                <label>Seri No</label>
+                                <input type="text" id="serialNumber" placeholder="Seri numarasını girin">
+                            </div>
+                            <div class="form-group">
+                                <label>Üretim Yılı</label>
+                                <input type="number" id="productionYear" placeholder="2020" min="1900" max="2030">
+                            </div>
+                            <div class="form-group">
+                                <label>Garanti Bitiş Tarihi</label>
+                                <input type="date" id="warrantyEnd">
+                            </div>
+                            <div class="form-group">
+                                <label>Açıklama</label>
+                                <textarea id="description" rows="3" placeholder="Varsa ek açıklamalar"></textarea>
+                            </div>
+                            <div class="btn-group">
+                                <button type="submit" class="btn btn-success">💾 Kaydet</button>
+                                <button type="reset" class="btn btn-warning">🗑️ Temizle</button>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <div id="listTab" class="tab-content">
+                        <div class="filter-section">
+                            <select id="filterType" onchange="filterItems()">
+                                <option value="">Tüm Türler</option>
+                                <option value="cerrahi-alet">Cerrahi Alet</option>
+                                <option value="monitor">Monitor</option>
+                                <option value="anestezi-cihazi">Anestezi Cihazı</option>
+                                <option value="ventilator">Ventilatör</option>
+                                <option value="infuzyon-pompa">İnfüzyon Pompası</option>
+                                <option value="defibrilator">Defibrilatör</option>
+                                <option value="ecg-cihazi">EKG Cihazı</option>
+                                <option value="ultrason">Ultrason</option>
+                                <option value="röntgen">Röntgen Cihazı</option>
+                                <option value="diger">Diğer</option>
+                            </select>
+                            <select id="filterRoom" onchange="filterItems()">
+                                <option value="">Tüm Odalar</option>
+                            </select>
+                            <select id="filterStatus" onchange="filterItems()">
+                                <option value="">Tüm Durumlar</option>
+                                <option value="zimmetli">Zimmetli</option>
+                                <option value="beklemede">Beklemede</option>
+                            </select>
+                            <input type="text" id="searchItem" placeholder="Ara..." onkeyup="filterItems()">
+                        </div>
+                        <div class="table-container">
+                            <table id="itemsTable">
+                                <thead>
+                                    <tr>
+                                        <th>QR Kod</th>
+                                        <th>Malzeme Adı</th>
+                                        <th>Tür</th>
+                                        <th>Oda</th>
+                                        <th>Durum</th>
+                                        <th>İşlemler</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="itemsTableBody">
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-header">
+                    🏢 Oda Yönetimi
+                </div>
+                <div class="card-body">
+                    <div class="btn-group" style="margin-bottom: 20px;">
+                        <button class="btn" onclick="openRoomModal()">➕ Yeni Oda Ekle</button>
+                        <button class="btn btn-secondary" onclick="exportRooms()">📊 Excel İndir</button>
+                    </div>
+                    <div class="table-container">
+                        <table id="roomsTable">
+                            <thead>
+                                <tr>
+                                    <th>Oda No</th>
+                                    <th>Oda Adı</th>
+                                    <th>Oda Türü</th>
+                                    <th>Malzeme Sayısı</th>
+                                    <th>İşlemler</th>
+                                </tr>
+                            </thead>
+                            <tbody id="roomsTableBody">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-header">
+                    📊 Raporlar ve İhracat
+                </div>
+                <div class="card-body">
+                    <div class="btn-group" style="flex-direction: column;">
+                        <button class="btn" onclick="exportAllItems()">📥 Tüm Malzemeleri Excel Olarak İndir</button>
+                        <button class="btn btn-success" onclick="exportByRoom()">📥 Odaya Göre Malzeme Listesi İndir</button>
+                        <button class="btn btn-warning" onclick="exportByType()">📥 Türüne Göre Malzeme Listesi İndir</button>
+                        <button class="btn btn-secondary" onclick="exportWarrantyReport()">📥 Garanti Raporu İndir</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Room Modal -->
+    <div id="roomModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>🏢 Oda Ekle/Düzenle</h2>
+                <button class="close-btn" onclick="closeRoomModal()">&times;</button>
+            </div>
+            <form id="roomForm">
+                <input type="hidden" id="editRoomId">
+                <div class="form-group">
+                    <label>Oda Numarası</label>
+                    <input type="text" id="roomNumber" required placeholder="örn: 101">
+                </div>
+                <div class="form-group">
+                    <label>Oda Adı</label>
+                    <input type="text" id="roomName" required placeholder="örn: Ameliyathane 1">
+                </div>
+                <div class="form-group">
+                    <label>Oda Türü</label>
+                    <select id="roomType" required>
+                        <option value="">Seçiniz</option>
+                        <option value="ameliyathane">Ameliyathane</option>
+                        <option value="reanimasyon">Reanimasyon</option>
+                        <option value="yan-odasi">Yan Odası</option>
+                        <option value="ameliyathane-dinlenme">Ameliyathane Dinlenme</option>
+                        <option value="malzeme-depo">Malzeme Deposu</option>
+                        <option value="sterilizasyon">Sterilizasyon</option>
+                        <option value="diger">Diğer</option>
+                    </select>
+                </div>
+                <div class="btn-group">
+                    <button type="submit" class="btn btn-success">💾 Kaydet</button>
+                    <button type="button" class="btn btn-warning" onclick="closeRoomModal()">İptal</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Assign Room Modal -->
+    <div id="assignModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>📦 Malzeme Oda Atama</h2>
+                <button class="close-btn" onclick="closeAssignModal()">&times;</button>
+            </div>
+            <form id="assignForm">
+                <input type="hidden" id="assignItemId">
+                <div class="item-info">
+                    <h3>Malzeme Bilgisi</h3>
+                    <p><strong>QR Kod:</strong> <span id="assignItemQR"></span></p>
+                    <p><strong>Malzeme:</strong> <span id="assignItemName"></span></p>
+                </div>
+                <div class="form-group">
+                    <label>Atanacak Oda</label>
+                    <select id="assignRoom" required>
+                        <option value="">Seçiniz</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Zimmet Açıklaması</label>
+                    <textarea id="assignDescription" rows="3" placeholder="Zimmet ile ilgili notlar"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Zimmet Tarihi</label>
+                    <input type="date" id="assignDate" required>
+                </div>
+                <div class="btn-group">
+                    <button type="submit" class="btn btn-success">✅ Zimmetle</button>
+                    <button type="button" class="btn btn-warning" onclick="closeAssignModal()">İptal</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Item Details Modal -->
+    <div id="detailsModal" class="modal">
+        <div class="modal-content" style="max-width: 600px;">
+            <div class="modal-header">
+                <h2>📦 Malzeme Detayları</h2>
+                <button class="close-btn" onclick="closeDetailsModal()">&times;</button>
+            </div>
+            <div id="itemDetailsContent">
+            </div>
+        </div>
+    </div>
+    
+    <!-- Notification -->
+    <div id="notification" class="notification"></div>
+    
+    <script>
+        // Data Storage
+        let items = JSON.parse(localStorage.getItem('hospitalItems')) || [];
+        let rooms = JSON.parse(localStorage.getItem('hospitalRooms')) || [];
+        let html5QrCode = null;
+        let isScanning = false;
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            loadDefaultRooms();
+            updateUI();
+            setupEventListeners();
+        });
+        
+        function loadDefaultRooms() {
+            if (rooms.length === 0) {
+                rooms = [
+                    { id: 1, number: 'A1', name: 'Ameliyathane 1', type: 'ameliyathane', itemCount: 0 },
+                    { id: 2, number: 'A2', name: 'Ameliyathane 2', type: 'ameliyathane', itemCount: 0 },
+                    { id: 3, number: 'A3', name: 'Ameliyathane 3', type: 'ameliyathane', itemCount: 0 },
+                    { id: 4, number: 'R1', name: 'Reanimasyon 1', type: 'reanimasyon', itemCount: 0 },
+                    { id: 5, number: 'D1', name: 'Malzeme Deposu', type: 'malzeme-depo', itemCount: 0 },
+                    { id: 6, number: 'S1', name: 'Sterilizasyon', type: 'sterilizasyon', itemCount: 0 }
+                ];
+                saveData();
+            }
+        }
+        
+        function setupEventListeners() {
+            // New Item Form
+            document.getElementById('newItemForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                addNewItem();
+            });
+            
+            // Room Form
+            document.getElementById('roomForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                saveRoom();
+            });
+            
+            // Assign Form
+            document.getElementById('assignForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                assignItemToRoom();
+            });
+            
+            // QR Code input change
+            document.getElementById('qrCode').addEventListener('change', function() {
+                checkExistingItem(this.value);
+            });
+            
+            // Manual QR Code Enter key
+            document.getElementById('manualQRCode').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    manualScan();
+                }
+            });
+        }
+        
+        function startScanner() {
+            if (isScanning) return;
+            
+            const readerElement = document.getElementById('reader');
+            
+            // Clear any previous content
+            readerElement.innerHTML = '<div id="qr-reader" style="width: 100%;"></div>';
+            
+            const config = { 
+                fps: 10, 
+                qrbox: { width: 250, height: 250 }
+            };
+            
+            // First try to get cameras
+            Html5Qrcode.getCameras().then(devices => {
+                if (devices && devices.length > 0) {
+                    // Use first camera (usually back camera)
+                    html5QrCode = new Html5Qrcode("qr-reader");
+                    return html5QrCode.start(
+                        devices[0].id,
+                        config,
+                        onScanSuccess,
+                        onScanFailure
+                    );
+                } else {
+                    throw new Error('Kamera bulunamadı');
+                }
+            }).then(() => {
+                isScanning = true;
+                showNotification('Kamera başlatıldı. QR kod okutun.', 'success');
+            }).catch(err => {
+                console.error('Camera error:', err);
+                // Try fallback with facing mode
+                try {
+                    html5QrCode = new Html5Qrcode("qr-reader");
+                    html5QrCode.start(
+                        { facingMode: "environment" },
+                        config,
+                        onScanSuccess,
+                        onScanFailure
+                    ).then(() => {
+                        isScanning = true;
+                        showNotification('Kamera başlatıldı. QR kod okutun.', 'success');
+                    }).catch(fallbackErr => {
+                        console.error('Fallback error:', fallbackErr);
+                        showNotification('Kamera başlatılamadı. Manuel giriş kullanabilirsiniz.', 'error');
+                    });
+                } catch (e) {
+                    showNotification('Kamera başlatılamadı: ' + err.message + '. Manuel giriş kullanabilirsiniz.', 'error');
+                }
+            });
+        }
+        
+        function stopScanner() {
+            if (html5QrCode && isScanning) {
+                html5QrCode.stop().then(() => {
+                    isScanning = false;
+                    showNotification('Tarama durduruldu.', 'success');
+                }).catch(err => {
+                    console.error('Stop error:', err);
+                });
+            }
+        }
+        
+        function onScanSuccess(decodedText, decodedResult) {
+            console.log('QR Code scanned:', decodedText);
+            document.getElementById('scannedQRCode').textContent = decodedText;
+            document.getElementById('scannedResult').style.display = 'block';
+            
+            const item = items.find(i => i.qrCode === decodedText);
+            if (item) {
+                document.getElementById('scannedStatus').innerHTML = 
+                    `<span class="status-badge ${item.status === 'zimmetli' ? 'status-zimmetli' : 'status-beklemede'}">${item.status === 'zimmetli' ? 'Zimmetli - ' + (item.roomName || 'Bilinmiyor') : 'Beklemede'}</span>`;
+            } else {
+                document.getElementById('scannedStatus').innerHTML = '<span class="status-badge status-beklemede">Kayıtlı Değil</span>';
+                showNotification('Bu QR kod kayıtlı değil!', 'error');
+            }
+            
+            // Play beep sound
+            playBeep();
+        }
+        
+        function onScanFailure(error) {
+            // Scan failed, ignore
+        }
+        
+        function manualScan() {
+            const qrCode = document.getElementById('manualQRCode').value.trim();
+            if (!qrCode) {
+                showNotification('Lütfen QR kod numarası girin!', 'error');
+                return;
+            }
+            
+            onScanSuccess(qrCode, null);
+            document.getElementById('manualQRCode').value = '';
+        }
+        
+        function playBeep() {
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.frequency.value = 1000;
+            oscillator.type = 'sine';
+            gainNode.gain.value = 0.1;
+            
+            oscillator.start();
+            setTimeout(() => oscillator.stop(), 100);
+        }
+        
+        function checkExistingItem(qrCode) {
+            const existingItem = items.find(i => i.qrCode === qrCode);
+            if (existingItem) {
+                showNotification('Bu QR kod zaten kayıtlı!', 'error');
+                document.getElementById('itemName').value = existingItem.name;
+                document.getElementById('itemType').value = existingItem.type;
+                document.getElementById('itemBrand').value = existingItem.brand;
+                document.getElementById('itemModel').value = existingItem.model;
+                document.getElementById('serialNumber').value = existingItem.serialNumber;
+                document.getElementById('productionYear').value = existingItem.productionYear;
+                document.getElementById('warrantyEnd').value = existingItem.warrantyEnd;
+                document.getElementById('description').value = existingItem.description || '';
+            }
+        }
+        
+        function addNewItem() {
+            const qrCode = document.getElementById('qrCode').value.trim();
+            
+            // Check duplicate
+            if (items.find(i => i.qrCode === qrCode)) {
+                showNotification('Bu QR kod zaten kullanılıyor!', 'error');
+                return;
+            }
+            
+            const newItem = {
+                id: Date.now(),
+                qrCode: qrCode,
+                name: document.getElementById('itemName').value.trim(),
+                type: document.getElementById('itemType').value,
+                brand: document.getElementById('itemBrand').value.trim(),
+                model: document.getElementById('itemModel').value.trim(),
+                serialNumber: document.getElementById('serialNumber').value.trim(),
+                productionYear: document.getElementById('productionYear').value,
+                warrantyEnd: document.getElementById('warrantyEnd').value,
+                description: document.getElementById('description').value.trim(),
+                status: 'beklemede',
+                roomId: null,
+                roomName: null,
+                assignDate: null,
+                assignDescription: null,
+                createdAt: new Date().toISOString()
+            };
+            
+            items.push(newItem);
+            saveData();
+            updateUI();
+            
+            document.getElementById('newItemForm').reset();
+            showNotification('Malzeme başarıyla kaydedildi!', 'success');
+        }
+        
+        function updateUI() {
+            updateStats();
+            updateRoomsSelect();
+            updateRoomsTable();
+            updateFilterRooms();
+            updateItemsTable();
+        }
+        
+        function updateStats() {
+            document.getElementById('totalItems').textContent = items.length;
+            document.getElementById('assignedItems').textContent = items.filter(i => i.status === 'zimmetli').length;
+            document.getElementById('availableItems').textContent = items.filter(i => i.status === 'beklemede').length;
+            document.getElementById('totalRooms').textContent = rooms.length;
+        }
+        
+        function updateRoomsSelect() {
+            const select = document.getElementById('assignRoom');
+            select.innerHTML = '<option value="">Seçiniz</option>';
+            rooms.forEach(room => {
+                select.innerHTML += `<option value="${room.id}">${room.number} - ${room.name}</option>`;
+            });
+        }
+        
+        function updateFilterRooms() {
+            const select = document.getElementById('filterRoom');
+            select.innerHTML = '<option value="">Tüm Odalar</option>';
+            rooms.forEach(room => {
+                select.innerHTML += `<option value="${room.id}">${room.number} - ${room.name}</option>`;
+            });
+        }
+        
+        function updateRoomsTable() {
+            const tbody = document.getElementById('roomsTableBody');
+            
+            // Update item counts
+            rooms.forEach(room => {
+                room.itemCount = items.filter(i => i.roomId == room.id).length;
+            });
+            
+            tbody.innerHTML = rooms.map(room => `
+                <tr>
+                    <td><span class="room-badge">${room.number}</span></td>
+                    <td>${room.name}</td>
+                    <td>${getRoomTypeName(room.type)}</td>
+                    <td><strong>${room.itemCount}</strong></td>
+                    <td>
+                        <button class="action-btn btn-warning" onclick="editRoom(${room.id})">Düzenle</button>
+                        <button class="action-btn btn" style="background: #f5576c;" onclick="deleteRoom(${room.id})">Sil</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+        
+        function getRoomTypeName(type) {
+            const types = {
+                'ameliyathane': 'Ameliyathane',
+                'reanimasyon': 'Reanimasyon',
+                'yan-odasi': 'Yan Odası',
+                'ameliyathane-dinlenme': 'Ameliyathane Dinlenme',
+                'malzeme-depo': 'Malzeme Deposu',
+                'sterilizasyon': 'Sterilizasyon',
+                'diger': 'Diğer'
+            };
+            return types[type] || type;
+        }
+        
+        function getItemTypeName(type) {
+            const types = {
+                'cerrahi-alet': 'Cerrahi Alet',
+                'monitor': 'Monitor',
+                'anestezi-cihazi': 'Anestezi Cihazı',
+                'ventilator': 'Ventilatör',
+                'infuzyon-pompa': 'İnfüzyon Pompası',
+                'defibrilator': 'Defibrilatör',
+                'ecg-cihazi': 'EKG Cihazı',
+                'ultrason': 'Ultrason',
+                'röntgen': 'Röntgen Cihazı',
+                'diger': 'Diğer'
+            };
+            return types[type] || type;
+        }
+        
+        function updateItemsTable() {
+            const tbody = document.getElementById('itemsTableBody');
+            const filteredItems = getFilteredItems();
+            
+            if (filteredItems.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="empty-state">
+                            <svg viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M20 6h-8l-2-2H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 12H4V8h16v10z"/>
+                            </svg>
+                            <p>Kayıtlı malzeme bulunamadı.</p>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            tbody.innerHTML = filteredItems.map(item => `
+                <tr>
+                    <td><code>${item.qrCode}</code></td>
+                    <td>${item.name}</td>
+                    <td>${getItemTypeName(item.type)}</td>
+                    <td>${item.roomName || '-'}</td>
+                    <td>
+                        <span class="status-badge ${item.status === 'zimmetli' ? 'status-zimmetli' : 'status-beklemede'}">
+                            ${item.status === 'zimmetli' ? 'Zimmetli' : 'Beklemede'}
+                        </span>
+                    </td>
+                    <td>
+                        <button class="action-btn btn" onclick="showItemDetails(${item.id})">Detay</button>
+                        <button class="action-btn btn-success" onclick="openAssignModal(${item.id})">
+                            ${item.status === 'zimmetli' ? 'Yenile' : 'Zimmetle'}
+                        </button>
+                        <button class="action-btn btn-warning" onclick="editItem(${item.id})">Düzenle</button>
+                        <button class="action-btn btn" style="background: #f5576c;" onclick="deleteItem(${item.id})">Sil</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+        
+        function getFilteredItems() {
+            const type = document.getElementById('filterType').value;
+            const room = document.getElementById('filterRoom').value;
+            const status = document.getElementById('filterStatus').value;
+            const search = document.getElementById('searchItem').value.toLowerCase();
+            
+            return items.filter(item => {
+                if (type && item.type !== type) return false;
+                if (room && item.roomId != room) return false;
+                if (status && item.status !== status) return false;
+                if (search && !item.name.toLowerCase().includes(search) && 
+                    !item.qrCode.toLowerCase().includes(search) &&
+                    !item.brand.toLowerCase().includes(search)) return false;
+                return true;
+            });
+        }
+        
+        function filterItems() {
+            updateItemsTable();
+        }
+        
+        // Room Management
+        function openRoomModal(roomId = null) {
+            document.getElementById('roomForm').reset();
+            document.getElementById('editRoomId').value = '';
+            
+            if (roomId) {
+                const room = rooms.find(r => r.id === roomId);
+                if (room) {
+                    document.getElementById('editRoomId').value = room.id;
+                    document.getElementById('roomNumber').value = room.number;
+                    document.getElementById('roomName').value = room.name;
+                    document.getElementById('roomType').value = room.type;
+                }
+            }
+            
+            document.getElementById('roomModal').classList.add('active');
+        }
+        
+        function closeRoomModal() {
+            document.getElementById('roomModal').classList.remove('active');
+        }
+        
+        function saveRoom() {
+            const editId = document.getElementById('editRoomId').value;
+            const roomData = {
+                number: document.getElementById('roomNumber').value.trim(),
+                name: document.getElementById('roomName').value.trim(),
+                type: document.getElementById('roomType').value
+            };
+            
+            if (editId) {
+                const index = rooms.findIndex(r => r.id == editId);
+                if (index !== -1) {
+                    rooms[index] = { ...rooms[index], ...roomData };
+                    showNotification('Oda başarıyla güncellendi!', 'success');
+                }
+            } else {
+                rooms.push({
+                    id: Date.now(),
+                    ...roomData,
+                    itemCount: 0
+                });
+                showNotification('Oda başarıyla eklendi!', 'success');
+            }
+            
+            saveData();
+            updateUI();
+            closeRoomModal();
+        }
+        
+        function editRoom(id) {
+            openRoomModal(id);
+        }
+        
+        function deleteRoom(id) {
+            const assignedItems = items.filter(i => i.roomId == id);
+            if (assignedItems.length > 0) {
+                showNotification('Bu odada malzeme var! Önce malzemeleri başka odaya taşıyın.', 'error');
+                return;
+            }
+            
+            if (confirm('Bu odayı silmek istediğinizden emin misiniz?')) {
+                rooms = rooms.filter(r => r.id != id);
+                saveData();
+                updateUI();
+                showNotification('Oda başarıyla silindi!', 'success');
+            }
+        }
+        
+        // Item Assignment
+        function openAssignModal(itemId) {
+            const item = items.find(i => i.id === itemId);
+            if (!item) return;
+            
+            document.getElementById('assignItemId').value = item.id;
+            document.getElementById('assignItemQR').textContent = item.qrCode;
+            document.getElementById('assignItemName').textContent = item.name;
+            document.getElementById('assignRoom').value = item.roomId || '';
+            document.getElementById('assignDescription').value = item.assignDescription || '';
+            document.getElementById('assignDate').value = item.assignDate || new Date().toISOString().split('T')[0];
+            
+            document.getElementById('assignModal').classList.add('active');
+        }
+        
+        function closeAssignModal() {
+            document.getElementById('assignModal').classList.remove('active');
+        }
+        
+        function assignItemToRoom() {
+            const itemId = document.getElementById('assignItemId').value;
+            const roomId = document.getElementById('assignRoom').value;
+            const room = rooms.find(r => r.id == roomId);
+            
+            const itemIndex = items.findIndex(i => i.id == itemId);
+            if (itemIndex !== -1) {
+                items[itemIndex].roomId = roomId || null;
+                items[itemIndex].roomName = room ? room.name : null;
+                items[itemIndex].assignDate = document.getElementById('assignDate').value;
+                items[itemIndex].assignDescription = document.getElementById('assignDescription').value.trim();
+                items[itemIndex].status = roomId ? 'zimmetli' : 'beklemede';
+                
+                saveData();
+                updateUI();
+                closeAssignModal();
+                showNotification('Malzeme başarıyla zimmetlendi!', 'success');
+            }
+        }
+        
+        // Item Details
+        function showItemDetails(itemId) {
+            const item = items.find(i => i.id === itemId);
+            if (!item) return;
+            
+            const content = document.getElementById('itemDetailsContent');
+            content.innerHTML = `
+                <div class="item-info">
+                    <h3>📦 ${item.name}</h3>
+                    <p><strong>QR Kod:</strong> ${item.qrCode}</p>
+                    <p><strong>Tür:</strong> ${getItemTypeName(item.type)}</p>
+                    <p><strong>Marka:</strong> ${item.brand || '-'}</p>
+                    <p><strong>Model:</strong> ${item.model || '-'}</p>
+                    <p><strong>Seri No:</strong> ${item.serialNumber || '-'}</p>
+                    <p><strong>Üretim Yılı:</strong> ${item.productionYear || '-'}</p>
+                    <p><strong>Garanti Bitiş:</strong> ${item.warrantyEnd || '-'}</p>
+                    <p><strong>Durum:</strong> 
+                        <span class="status-badge ${item.status === 'zimmetli' ? 'status-zimmetli' : 'status-beklemede'}">
+                            ${item.status === 'zimmetli' ? 'Zimmetli' : 'Beklemede'}
+                        </span>
+                    </p>
+                    ${item.roomName ? `<p><strong>Atandığı Oda:</strong> ${item.roomName}</p>` : ''}
+                    ${item.assignDate ? `<p><strong>Zimmet Tarihi:</strong> ${item.assignDate}</p>` : ''}
+                    ${item.assignDescription ? `<p><strong>Zimmet Açıklaması:</strong> ${item.assignDescription}</p>` : ''}
+                    ${item.description ? `<p><strong>Açıklama:</strong> ${item.description}</p>` : ''}
+                    <p><strong>Kayıt Tarihi:</strong> ${new Date(item.createdAt).toLocaleDateString('tr-TR')}</p>
+                </div>
+                <div class="btn-group">
+                    <button class="btn" onclick="closeDetailsModal(); openAssignModal(${item.id})">📦 Zimmetle/Yenile</button>
+                    <button class="btn btn-warning" onclick="closeDetailsModal(); editItem(${item.id})">✏️ Düzenle</button>
+                </div>
+            `;
+            
+            document.getElementById('detailsModal').classList.add('active');
+        }
+        
+        function closeDetailsModal() {
+            document.getElementById('detailsModal').classList.remove('active');
+        }
+        
+        function editItem(itemId) {
+            const item = items.find(i => i.id === itemId);
+            if (!item) return;
+            
+            document.getElementById('qrCode').value = item.qrCode;
+            document.getElementById('itemName').value = item.name;
+            document.getElementById('itemType').value = item.type;
+            document.getElementById('itemBrand').value = item.brand || '';
+            document.getElementById('itemModel').value = item.model || '';
+            document.getElementById('serialNumber').value = item.serialNumber || '';
+            document.getElementById('productionYear').value = item.productionYear || '';
+            document.getElementById('warrantyEnd').value = item.warrantyEnd || '';
+            document.getElementById('description').value = item.description || '';
+            
+            // Delete old entry
+            items = items.filter(i => i.id !== itemId);
+            saveData();
+            updateUI();
+            
+            switchTab('new');
+            showNotification('Malzeme düzenleme için yüklendi. Değişiklikleri yapıp kaydedin.', 'success');
+        }
+        
+        function deleteItem(itemId) {
+            if (confirm('Bu malzemeyi silmek istediğinizden emin misiniz?')) {
+                items = items.filter(i => i.id !== itemId);
+                saveData();
+                updateUI();
+                showNotification('Malzeme başarıyla silindi!', 'success');
+            }
+        }
+        
+        // Tabs
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            
+            if (tabName === 'new') {
+                document.querySelectorAll('.tab')[0].classList.add('active');
+                document.getElementById('newItemTab').classList.add('active');
+            } else {
+                document.querySelectorAll('.tab')[1].classList.add('active');
+                document.getElementById('listTab').classList.add('active');
+            }
+        }
+        
+        // Export Functions
+        function exportToExcel(data, filename) {
+            const ws = XLSX.utils.json_to_sheet(data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Sayfa1');
+            XLSX.writeFile(wb, filename);
+        }
+        
+        function exportAllItems() {
+            const exportData = items.map(item => ({
+                'QR Kod': item.qrCode,
+                'Malzeme Adı': item.name,
+                'Tür': getItemTypeName(item.type),
+                'Marka': item.brand || '',
+                'Model': item.model || '',
+                'Seri No': item.serialNumber || '',
+                'Üretim Yılı': item.productionYear || '',
+                'Garanti Bitiş': item.warrantyEnd || '',
+                'Durum': item.status === 'zimmetli' ? 'Zimmetli' : 'Beklemede',
+                'Oda': item.roomName || '',
+                'Zimmet Tarihi': item.assignDate || '',
+                'Zimmet Açıklaması': item.assignDescription || '',
+                'Açıklama': item.description || '',
+                'Kayıt Tarihi': new Date(item.createdAt).toLocaleDateString('tr-TR')
+            }));
+            
+            exportToExcel(exportData, 'tum_malzemeler.xlsx');
+            showNotification('Excel dosyası indirildi!', 'success');
+        }
+        
+        function exportByRoom() {
+            const exportData = rooms.map(room => {
+                const roomItems = items.filter(i => i.roomId == room.id);
+                return {
+                    'Oda Numarası': room.number,
+                    'Oda Adı': room.name,
+                    'Oda Türü': getRoomTypeName(room.type),
+                    'Malzeme Sayısı': roomItems.length,
+                    'Malzemeler': roomItems.map(i => i.name).join(', ')
+                };
+            });
+            
+            exportToExcel(exportData, 'odaya_gore_malzemeler.xlsx');
+            showNotification('Excel dosyası indirildi!', 'success');
+        }
+        
+        function exportByType() {
+            const types = [...new Set(items.map(i => i.type))];
+            const exportData = [];
+            
+            types.forEach(type => {
+                const typeItems = items.filter(i => i.type === type);
+                typeItems.forEach(item => {
+                    exportData.push({
+                        'Tür': getItemTypeName(type),
+                        'QR Kod': item.qrCode,
+                        'Malzeme Adı': item.name,
+                        'Marka': item.brand || '',
+                        'Model': item.model || '',
+                        'Seri No': item.serialNumber || '',
+                        'Durum': item.status === 'zimmetli' ? 'Zimmetli' : 'Beklemede',
+                        'Oda': item.roomName || ''
+                    });
+                });
+            });
+            
+            exportToExcel(exportData, 'ture_gore_malzemeler.xlsx');
+            showNotification('Excel dosyası indirildi!', 'success');
+        }
+        
+        function exportWarrantyReport() {
+            const today = new Date();
+            const exportData = items.map(item => {
+                const warrantyEnd = item.warrantyEnd ? new Date(item.warrantyEnd) : null;
+                const daysRemaining = warrantyEnd ? Math.ceil((warrantyEnd - today) / (1000 * 60 * 60 * 24)) : null;
+                
+                let warrantyStatus = 'Garanti Yok';
+                if (warrantyEnd) {
+                    if (daysRemaining > 0) {
+                        warrantyStatus = `Garajda (${daysRemaining} gün kaldı)`;
+                    } else if (daysRemaining === 0) {
+                        warrantyStatus = 'Garanti Bugün Bitiyor';
+                    } else {
+                        warrantyStatus = 'Garanti Süresi Doldu';
+                    }
+                }
+                
+                return {
+                    'QR Kod': item.qrCode,
+                    'Malzeme Adı': item.name,
+                    'Tür': getItemTypeName(item.type),
+                    'Marka': item.brand || '',
+                    'Model': item.model || '',
+                    'Seri No': item.serialNumber || '',
+                    'Garanti Bitiş': item.warrantyEnd || '',
+                    'Garanti Durumu': warrantyStatus,
+                    'Kalan Gün': daysRemaining !== null ? daysRemaining : '-',
+                    'Oda': item.roomName || '',
+                    'Durum': item.status === 'zimmetli' ? 'Zimmetli' : 'Beklemede'
+                };
+            });
+            
+            exportToExcel(exportData, 'garanti_raporu.xlsx');
+            showNotification('Garanti raporu indirildi!', 'success');
+        }
+        
+        function exportRooms() {
+            const exportData = rooms.map(room => ({
+                'Oda Numarası': room.number,
+                'Oda Adı': room.name,
+                'Oda Türü': getRoomTypeName(room.type),
+                'Malzeme Sayısı': room.itemCount
+            }));
+            
+            exportToExcel(exportData, 'odalar_listesi.xlsx');
+            showNotification('Oda listesi indirildi!', 'success');
+        }
+        
+        // Utility Functions
+        function saveData() {
+            localStorage.setItem('hospitalItems', JSON.stringify(items));
+            localStorage.setItem('hospitalRooms', JSON.stringify(rooms));
+        }
+        
+        function showNotification(message, type) {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.className = `notification ${type} active`;
+            
+            setTimeout(() => {
+                notification.classList.remove('active');
+            }, 3000);
+        }
+        
+        // Keyboard shortcuts
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeRoomModal();
+                closeAssignModal();
+                closeDetailsModal();
+            }
+        });
+        
+        // Service Worker Registration for PWA
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js')
+                    .then(registration => {
+                        console.log('ServiceWorker registered:', registration.scope);
+                    })
+                    .catch(error => {
+                        console.log('ServiceWorker registration failed:', error);
+                    });
+            });
+        }
+    </script>
+</body>
+</html>
