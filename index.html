@@ -846,16 +846,162 @@
             document.getElementById('scannedQRCode').textContent = decodedText;
             document.getElementById('scannedResult').style.display = 'block';
             
+            // Check if it's a URL (Sağlık Bakanlığı QR kodu)
+            if (decodedText.includes('saglik.gov.tr') || decodedText.includes('sbu2.saglik.gov.tr')) {
+                extractAndFetchHealthData(decodedText);
+                return;
+            }
+            
             const item = items.find(i => i.qrCode === decodedText);
             if (item) {
-                document.getElementById('scannedStatus').innerHTML = 
-                    `<span class="status-badge ${item.status === 'zimmetli' ? 'status-zimmetli' : 'status-beklemede'}">${item.status === 'zimmetli' ? 'Zimmetli - ' + (item.roomName || 'Bilinmiyor') : 'Beklemede'}</span>`;
+                const statusClass = item.status === 'zimmetli' ? 'status-zimmetli' : 'status-beklemede';
+                const statusText = item.status === 'zimmetli' ? 'Zimmetli - ' + (item.roomName || 'Bilinmiyor') : 'Beklemede';
+                document.getElementById('scannedStatus').innerHTML = '<span class="status-badge ' + statusClass + '">' + statusText + '</span>';
             } else {
                 document.getElementById('scannedStatus').innerHTML = '<span class="status-badge status-beklemede">Kayıtlı Değil</span>';
                 showNotification('Bu QR kod kayıtlı değil!', 'error');
             }
             
-            // Play beep sound
+            playBeep();
+        }
+        
+        function extractAndFetchHealthData(url) {
+            // Extract KNO from URL
+            let kno = '';
+            try {
+                const urlObj = new URL('https://' + url);
+                kno = urlObj.searchParams.get('kno');
+            } catch (e) {
+                const match = url.match(/[?&]kno=([^&]+)/);
+                kno = match ? match[1] : '';
+            }
+            
+            if (!kno) {
+                document.getElementById('scannedStatus').innerHTML = '<span class="status-badge status-beklemede">URL geçersiz</span>';
+                showNotification('QR kod URLsi geçersiz!', 'error');
+                return;
+            }
+            
+            showNotification('Sağlık Bakanlığı\'ndan veri çekiliyor...', 'success');
+            
+            // Auto-fill QR code field
+            document.getElementById('qrCode').value = kno;
+            
+            // Fetch HTML from the URL
+            fetch('https://' + url)
+                .then(response => {
+                    if (!response.ok) throw new Error('API isteği başarısız');
+                    return response.text();
+                })
+                .then(html => {
+                    console.log('HTML Content received');
+                    parseHealthDataHTML(html);
+                })
+                .catch(error => {
+                    console.error('Fetch Error:', error);
+                    document.getElementById('scannedStatus').innerHTML = '<span class="status-badge status-beklemede">KNO: ' + kno + '</span>';
+                    showNotification('Veri çekilemedi. KNO kaydedildi.', 'warning');
+                    playBeep();
+                });
+        }
+        
+        function parseHealthDataHTML(html) {
+            // Create a temporary DOM parser
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(html, 'text/html');
+            
+            // Find the table
+            const table = doc.querySelector('#tableContent');
+            if (!table) {
+                showNotification('Tablo bulunamadı!', 'error');
+                return;
+            }
+            
+            // Extract data from table rows
+            const data = {};
+            const rows = table.querySelectorAll('tr');
+            
+            rows.forEach(row => {
+                const cells = row.querySelectorAll('td');
+                if (cells.length >= 2) {
+                    const label = cells[0].textContent.trim().replace(/\s+/g, ' ');
+                    const value = cells[1].textContent.trim().replace(/\s+/g, ' ');
+                    data[label] = value;
+                }
+            });
+            
+            console.log('Parsed Data:', data);
+            
+            // Map HTML table fields to form fields
+            const fieldMappings = {
+                'KİMLİK NO': 'qrCode',
+                'DEMİRBAŞ NO': 'serialNumber',
+                'SİCİL NO': 'serialNumber',
+                'S/N': 'serialNumber',
+                'MARKA': 'itemBrand',
+                'MODEL': 'itemModel',
+                'İLK MALZEME TANIMI': 'itemName',
+                'MALZEME TANIMI': 'itemName',
+                'TANIM': 'itemName',
+                'ÜRETİM TARİHİ': 'productionYear',
+                'EDİNME YILI': 'productionYear',
+                'ZİMMET SAHİBİ': 'description',
+                'ZİMMET YERİ': 'description',
+                'ZİMMET TARİHİ': 'assignDate',
+                'MALZEME AÇIKLAMA': 'description',
+                'KÜNYE AÇIKLAMA': 'description'
+            };
+            
+            // Match Turkish labels to form fields
+            for (const [label, fieldId] of Object.entries(fieldMappings)) {
+                if (data[label] && data[label] !== '-') {
+                    const input = document.getElementById(fieldId);
+                    if (input && input.type !== 'select-one') {
+                        input.value = data[label];
+                    }
+                }
+            }
+            
+            // Try to match item type from MALZEME TANIMI or TÜR
+            const itemType = data['MALZEME TANIMI'] || data['TÜR'] || data['İLK MALZEME TANIMI'] || '';
+            if (itemType) {
+                const typeSelect = document.getElementById('itemType');
+                const options = typeSelect.options;
+                
+                // Common medical equipment types mapping
+                const typeKeywords = {
+                    'monitor': ['monitor', 'monitör'],
+                    'anestezi-cihazi': ['anestezi', 'anesthesia'],
+                    'ventilator': ['ventilatör', 'ventilator', 'solunum'],
+                    'infuzyon-pompa': ['infüzyon', 'infusion', 'pomp'],
+                    'defibrilator': ['defibrilatör', 'defibrillator', 'defibrilator'],
+                    'ecg-cihazi': ['ekg', 'ecg', 'elektrokardiyografi'],
+                    'ultrason': ['ultrason', 'ultrasound'],
+                    'röntgen': ['röntgen', 'x-ray', 'xray', 'radyografi'],
+                    'cerrahi-alet': ['cerrahi', 'surgical', 'bistüri', 'makas'],
+                    'veri-kaydedici': ['data logger', 'veri kaydedici', 'data recorder']
+                };
+                
+                let matchedType = '';
+                for (const [type, keywords] of Object.entries(typeKeywords)) {
+                    if (keywords.some(kw => itemType.toLowerCase().includes(kw.toLowerCase()))) {
+                        matchedType = type;
+                        break;
+                    }
+                }
+                
+                if (matchedType) {
+                    for (let i = 0; i < options.length; i++) {
+                        if (options[i].value === matchedType) {
+                            typeSelect.selectedIndex = i;
+                            break;
+                        }
+                    }
+                }
+            }
+            
+            document.getElementById('scannedStatus').innerHTML = '<span class="status-badge status-beklemede">Otomatik Dolduruldu</span>';
+            showNotification('Malzeme bilgileri çekildi!', 'success');
             playBeep();
         }
         
