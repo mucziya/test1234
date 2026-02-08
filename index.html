@@ -786,13 +786,34 @@
                 qrbox: { width: 250, height: 250 }
             };
             
-            // First try to get cameras
+            // First try to get cameras and find back camera
             Html5Qrcode.getCameras().then(devices => {
                 if (devices && devices.length > 0) {
-                    // Use first camera (usually back camera)
+                    // Find back camera (usually contains 'back', 'rear', 'arkalar' in label)
+                    let backCamera = null;
+                    
+                    // Look for back camera by label
+                    for (let device of devices) {
+                        const label = (device.label || '').toLowerCase();
+                        if (label.includes('back') || label.includes('rear') || 
+                            label.includes('ark') || label.includes('主') || 
+                            label.includes('后') || label.includes('背')) {
+                            backCamera = device.id;
+                            break;
+                        }
+                    }
+                    
+                    // If no back camera found by label, use first camera (usually back)
+                    if (!backCamera) {
+                        backCamera = devices[0].id;
+                        console.log('Using first camera as back camera:', devices[0].label);
+                    } else {
+                        console.log('Found back camera:', backCamera);
+                    }
+                    
                     html5QrCode = new Html5Qrcode("qr-reader");
                     return html5QrCode.start(
-                        devices[0].id,
+                        backCamera,
                         config,
                         onScanSuccess,
                         onScanFailure
@@ -802,27 +823,10 @@
                 }
             }).then(() => {
                 isScanning = true;
-                showNotification('Kamera başlatıldı. QR kod okutun.', 'success');
+                showNotification('Arka kamera başlatıldı. QR kod okutun.', 'success');
             }).catch(err => {
                 console.error('Camera error:', err);
-                // Try fallback with facing mode
-                try {
-                    html5QrCode = new Html5Qrcode("qr-reader");
-                    html5QrCode.start(
-                        { facingMode: "environment" },
-                        config,
-                        onScanSuccess,
-                        onScanFailure
-                    ).then(() => {
-                        isScanning = true;
-                        showNotification('Kamera başlatıldı. QR kod okutun.', 'success');
-                    }).catch(fallbackErr => {
-                        console.error('Fallback error:', fallbackErr);
-                        showNotification('Kamera başlatılamadı. Manuel giriş kullanabilirsiniz.', 'error');
-                    });
-                } catch (e) {
-                    showNotification('Kamera başlatılamadı: ' + err.message + '. Manuel giriş kullanabilirsiniz.', 'error');
-                }
+                showNotification('Kamera başlatılamadı: ' + err.message + '. Manuel giriş kullanabilirsiniz.', 'error');
             });
         }
         
