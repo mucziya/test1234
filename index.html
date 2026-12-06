@@ -8,7 +8,7 @@
     <meta name="theme-color" content="#667eea">
     <title>Hatay Ek Hizmet Binası Ameliyathane Zimmet Takip Programı</title>
     <link rel="manifest" href="manifest.json">
-    <link rel="apple-touch-icon" href="icon-192.png">
+    <link rel="apple-touch-icon" href="icon-192.svg">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
     <style>
@@ -353,6 +353,10 @@
         }
         
         .notification.error {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        
+        .notification.warning {
             background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
         }
         
@@ -715,13 +719,39 @@
     
     <script>
         // Data Storage
-        let items = JSON.parse(localStorage.getItem('hospitalItems')) || [];
-        let rooms = JSON.parse(localStorage.getItem('hospitalRooms')) || [];
+        let items = [];
+        let rooms = [];
         let html5QrCode = null;
         let isScanning = false;
-        
+        let editingItemId = null;
+
+        function escapeHtml(text) {
+            if (text === null || text === undefined) return '';
+            const div = document.createElement('div');
+            div.textContent = String(text);
+            return div.innerHTML;
+        }
+
+        function loadStoredData() {
+            try {
+                const rawItems = localStorage.getItem('hospitalItems');
+                const rawRooms = localStorage.getItem('hospitalRooms');
+                items = rawItems ? JSON.parse(rawItems) : [];
+                rooms = rawRooms ? JSON.parse(rawRooms) : [];
+                if (!Array.isArray(items)) items = [];
+                if (!Array.isArray(rooms)) rooms = [];
+            } catch (e) {
+                console.error('Bozuk localStorage verisi temizleniyor:', e);
+                localStorage.removeItem('hospitalItems');
+                localStorage.removeItem('hospitalRooms');
+                items = [];
+                rooms = [];
+            }
+        }
+
         // Initialize
         document.addEventListener('DOMContentLoaded', function() {
+            loadStoredData();
             loadDefaultRooms();
             updateUI();
             setupEventListeners();
@@ -866,13 +896,17 @@
         }
         
         function extractAndFetchHealthData(url) {
+            let normalizedUrl = url;
+            if (!normalizedUrl.startsWith('http://') && !normalizedUrl.startsWith('https://')) {
+                normalizedUrl = 'https://' + normalizedUrl;
+            }
             // Extract KNO from URL
             let kno = '';
             try {
-                const urlObj = new URL('https://' + url);
+                const urlObj = new URL(normalizedUrl);
                 kno = urlObj.searchParams.get('kno');
             } catch (e) {
-                const match = url.match(/[?&]kno=([^&]+)/);
+                const match = normalizedUrl.match(/[?&]kno=([^&]+)/);
                 kno = match ? match[1] : '';
             }
             
@@ -888,7 +922,7 @@
             document.getElementById('qrCode').value = kno;
             
             // Fetch HTML from the URL
-            fetch('https://' + url)
+            fetch(normalizedUrl)
                 .then(response => {
                     if (!response.ok) throw new Error('API isteği başarısız');
                     return response.text();
@@ -1054,14 +1088,7 @@
         function addNewItem() {
             const qrCode = document.getElementById('qrCode').value.trim();
             
-            // Check duplicate
-            if (items.find(i => i.qrCode === qrCode)) {
-                showNotification('Bu QR kod zaten kullanılıyor!', 'error');
-                return;
-            }
-            
-            const newItem = {
-                id: Date.now(),
+            const formData = {
                 qrCode: qrCode,
                 name: document.getElementById('itemName').value.trim(),
                 type: document.getElementById('itemType').value,
@@ -1070,21 +1097,51 @@
                 serialNumber: document.getElementById('serialNumber').value.trim(),
                 productionYear: document.getElementById('productionYear').value,
                 warrantyEnd: document.getElementById('warrantyEnd').value,
-                description: document.getElementById('description').value.trim(),
-                status: 'beklemede',
-                roomId: null,
-                roomName: null,
-                assignDate: null,
-                assignDescription: null,
-                createdAt: new Date().toISOString()
+                description: document.getElementById('description').value.trim()
             };
+
+            if (editingItemId) {
+                const dup = items.find(i => i.qrCode === qrCode && i.id != editingItemId);
+                if (dup) {
+                    showNotification('Bu QR kod zaten kullanılıyor!', 'error');
+                    return;
+                }
+                const index = items.findIndex(i => i.id == editingItemId);
+                if (index !== -1) {
+                    items[index] = { ...items[index], ...formData };
+                    editingItemId = null;
+                }
+                showNotification('Malzeme başarıyla güncellendi!', 'success');
+            } else {
+                if (items.find(i => i.qrCode === qrCode)) {
+                    showNotification('Bu QR kod zaten kullanılıyor!', 'error');
+                    return;
+                }
+                const newItem = {
+                    id: Date.now(),
+                    qrCode: formData.qrCode,
+                    name: formData.name,
+                    type: formData.type,
+                    brand: formData.brand,
+                    model: formData.model,
+                    serialNumber: formData.serialNumber,
+                    productionYear: formData.productionYear,
+                    warrantyEnd: formData.warrantyEnd,
+                    description: formData.description,
+                    status: 'beklemede',
+                    roomId: null,
+                    roomName: null,
+                    assignDate: null,
+                    assignDescription: null,
+                    createdAt: new Date().toISOString()
+                };
+                items.push(newItem);
+                showNotification('Malzeme başarıyla kaydedildi!', 'success');
+            }
             
-            items.push(newItem);
             saveData();
             updateUI();
-            
             document.getElementById('newItemForm').reset();
-            showNotification('Malzeme başarıyla kaydedildi!', 'success');
         }
         
         function updateUI() {
@@ -1128,8 +1185,8 @@
             
             tbody.innerHTML = rooms.map(room => `
                 <tr>
-                    <td><span class="room-badge">${room.number}</span></td>
-                    <td>${room.name}</td>
+                    <td><span class="room-badge">${escapeHtml(room.number)}</span></td>
+                    <td>${escapeHtml(room.name)}</td>
                     <td>${getRoomTypeName(room.type)}</td>
                     <td><strong>${room.itemCount}</strong></td>
                     <td>
@@ -1189,10 +1246,10 @@
             
             tbody.innerHTML = filteredItems.map(item => `
                 <tr>
-                    <td><code>${item.qrCode}</code></td>
-                    <td>${item.name}</td>
+                    <td><code>${escapeHtml(item.qrCode)}</code></td>
+                    <td>${escapeHtml(item.name)}</td>
                     <td>${getItemTypeName(item.type)}</td>
-                    <td>${item.roomName || '-'}</td>
+                    <td>${escapeHtml(item.roomName || '-')}</td>
                     <td>
                         <span class="status-badge ${item.status === 'zimmetli' ? 'status-zimmetli' : 'status-beklemede'}">
                             ${item.status === 'zimmetli' ? 'Zimmetli' : 'Beklemede'}
@@ -1264,7 +1321,13 @@
             if (editId) {
                 const index = rooms.findIndex(r => r.id == editId);
                 if (index !== -1) {
+                    const oldName = rooms[index].name;
                     rooms[index] = { ...rooms[index], ...roomData };
+                    if (oldName !== roomData.name) {
+                        items.forEach(item => {
+                            if (item.roomName === oldName) item.roomName = roomData.name;
+                        });
+                    }
                     showNotification('Oda başarıyla güncellendi!', 'success');
                 }
             } else {
@@ -1347,23 +1410,23 @@
             const content = document.getElementById('itemDetailsContent');
             content.innerHTML = `
                 <div class="item-info">
-                    <h3>📦 ${item.name}</h3>
-                    <p><strong>QR Kod:</strong> ${item.qrCode}</p>
+                    <h3>📦 ${escapeHtml(item.name)}</h3>
+                    <p><strong>QR Kod:</strong> ${escapeHtml(item.qrCode)}</p>
                     <p><strong>Tür:</strong> ${getItemTypeName(item.type)}</p>
-                    <p><strong>Marka:</strong> ${item.brand || '-'}</p>
-                    <p><strong>Model:</strong> ${item.model || '-'}</p>
-                    <p><strong>Seri No:</strong> ${item.serialNumber || '-'}</p>
-                    <p><strong>Üretim Yılı:</strong> ${item.productionYear || '-'}</p>
-                    <p><strong>Garanti Bitiş:</strong> ${item.warrantyEnd || '-'}</p>
+                    <p><strong>Marka:</strong> ${escapeHtml(item.brand || '-')}</p>
+                    <p><strong>Model:</strong> ${escapeHtml(item.model || '-')}</p>
+                    <p><strong>Seri No:</strong> ${escapeHtml(item.serialNumber || '-')}</p>
+                    <p><strong>Üretim Yılı:</strong> ${escapeHtml(item.productionYear || '-')}</p>
+                    <p><strong>Garanti Bitiş:</strong> ${escapeHtml(item.warrantyEnd || '-')}</p>
                     <p><strong>Durum:</strong> 
                         <span class="status-badge ${item.status === 'zimmetli' ? 'status-zimmetli' : 'status-beklemede'}">
                             ${item.status === 'zimmetli' ? 'Zimmetli' : 'Beklemede'}
                         </span>
                     </p>
-                    ${item.roomName ? `<p><strong>Atandığı Oda:</strong> ${item.roomName}</p>` : ''}
-                    ${item.assignDate ? `<p><strong>Zimmet Tarihi:</strong> ${item.assignDate}</p>` : ''}
-                    ${item.assignDescription ? `<p><strong>Zimmet Açıklaması:</strong> ${item.assignDescription}</p>` : ''}
-                    ${item.description ? `<p><strong>Açıklama:</strong> ${item.description}</p>` : ''}
+                    ${item.roomName ? `<p><strong>Atandığı Oda:</strong> ${escapeHtml(item.roomName)}</p>` : ''}
+                    ${item.assignDate ? `<p><strong>Zimmet Tarihi:</strong> ${escapeHtml(item.assignDate)}</p>` : ''}
+                    ${item.assignDescription ? `<p><strong>Zimmet Açıklaması:</strong> ${escapeHtml(item.assignDescription)}</p>` : ''}
+                    ${item.description ? `<p><strong>Açıklama:</strong> ${escapeHtml(item.description)}</p>` : ''}
                     <p><strong>Kayıt Tarihi:</strong> ${new Date(item.createdAt).toLocaleDateString('tr-TR')}</p>
                 </div>
                 <div class="btn-group">
@@ -1383,6 +1446,8 @@
             const item = items.find(i => i.id === itemId);
             if (!item) return;
             
+            editingItemId = item.id;
+            
             document.getElementById('qrCode').value = item.qrCode;
             document.getElementById('itemName').value = item.name;
             document.getElementById('itemType').value = item.type;
@@ -1393,13 +1458,8 @@
             document.getElementById('warrantyEnd').value = item.warrantyEnd || '';
             document.getElementById('description').value = item.description || '';
             
-            // Delete old entry
-            items = items.filter(i => i.id !== itemId);
-            saveData();
-            updateUI();
-            
             switchTab('new');
-            showNotification('Malzeme düzenleme için yüklendi. Değişiklikleri yapıp kaydedin.', 'success');
+            showNotification('Malzeme düzenleme modu acildi. Degisiklikleri yapip kaydedin.', 'success');
         }
         
         function deleteItem(itemId) {
@@ -1504,7 +1564,7 @@
                 let warrantyStatus = 'Garanti Yok';
                 if (warrantyEnd) {
                     if (daysRemaining > 0) {
-                        warrantyStatus = `Garajda (${daysRemaining} gün kaldı)`;
+                        warrantyStatus = `Garantide (${daysRemaining} gün kaldı)`;
                     } else if (daysRemaining === 0) {
                         warrantyStatus = 'Garanti Bugün Bitiyor';
                     } else {

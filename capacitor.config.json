@@ -1,7 +1,7 @@
 {
   "appId": "com.hatayhospital.zimmettakip",
   "appName": "Ameliyathane Zimmet Takip",
-  "webDir": ".",
+  "webDir": "www",
   "bundledWebRuntime": false,
   "plugins": {
     "SplashScreen": {

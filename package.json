@@ -6,7 +6,7 @@
   "scripts": {
     "start": "npx cap sync && npx cap run android",
     "build": "npm run build:web && npx cap sync",
-    "build:web": "echo 'Web build complete'"
+    "build:web": "node -e \"const fs=require('fs');const path=require('path');const src=['index.html','manifest.json','sw.js','icon-192.svg','icon-512.svg','QR.htm','sample_qr_data.htm'];const dir='www';if(!fs.existsSync(dir))fs.mkdirSync(dir,{recursive:true});let ok=true;src.forEach(f=>{if(!fs.existsSync(f)){console.error('Eksik dosya:',f);ok=false}else{fs.copyFileSync(f,path.join(dir,f))}});if(!ok)process.exit(1);console.log('Web derleme tamamlandi: varliklar www klasorune kopyalandi')\""
   },
   "keywords": [],
   "author": "",
